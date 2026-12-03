@@ -1,0 +1,55 @@
+CREATE DATABASE IF NOT EXISTS co_charger_P;
+
+USE co_charger_P;
+
+CREATE TABLE IF NOT EXISTS users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role ENUM('CUSTOMER', 'ADMIN') NOT NULL DEFAULT 'CUSTOMER',
+  phone VARCHAR(25),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS chargers (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  owner_id INT NOT NULL,
+  title VARCHAR(160) NOT NULL,
+  connector_type VARCHAR(80) NOT NULL,
+  power_kw DECIMAL(7, 2) NOT NULL,
+  price_per_hour DECIMAL(10, 2) NOT NULL,
+  address VARCHAR(255) NOT NULL,
+  latitude DECIMAL(10, 7) NOT NULL,
+  longitude DECIMAL(10, 7) NOT NULL,
+  status ENUM('PENDING', 'APPROVED', 'REJECTED') DEFAULT 'PENDING',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (owner_id) REFERENCES users (id)
+);
+
+CREATE TABLE IF NOT EXISTS bookings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  charger_id INT NOT NULL,
+  customer_id INT NOT NULL,
+  start_at DATETIME NOT NULL,
+  end_at DATETIME NOT NULL,
+  amount DECIMAL(10, 2) NOT NULL,
+  status ENUM('PENDING', 'PAID', 'CANCELLED') DEFAULT 'PENDING',
+  gateway_order_id VARCHAR(150) UNIQUE,
+  gateway_payment_id VARCHAR(150) UNIQUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (charger_id) REFERENCES chargers (id),
+  FOREIGN KEY (customer_id) REFERENCES users (id)
+);
+
+CREATE TABLE IF NOT EXISTS earnings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  booking_id INT NOT NULL UNIQUE,
+  owner_id INT NOT NULL,
+  gross_amount DECIMAL(10, 2) NOT NULL,
+  commission DECIMAL(10, 2) NOT NULL,
+  owner_amount DECIMAL(10, 2) NOT NULL,
+  payout_status ENUM('PENDING', 'PAID') DEFAULT 'PENDING',
+  FOREIGN KEY (booking_id) REFERENCES bookings (id),
+  FOREIGN KEY (owner_id) REFERENCES users (id)
+);
